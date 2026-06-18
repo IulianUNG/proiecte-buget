@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   Plus, X, Calendar, Users, Receipt, ChevronRight, ChevronDown,
   Trash2, Edit3, Check, AlertTriangle, Clock, Wallet, ArrowLeft,
-  CalendarClock, ListChecks
+  CalendarClock, ListChecks, Search
 } from "lucide-react";
 
 // ---------- Helpers ----------
@@ -304,6 +304,8 @@ function textDeadline(iso) {
 // ---------- Dashboard ----------
 
 function Dashboard({ proiecte, onOpen }) {
+  const [cautare, setCautare] = useState("");
+
   const bugetTotal = proiecte.reduce((s, p) => s + (Number(p.buget) || 0), 0);
   const facturatTotal = proiecte.reduce((s, p) => s + sumaFacturata(p), 0);
   const deFacturatTotal = proiecte.reduce(
@@ -321,6 +323,16 @@ function Dashboard({ proiecte, onOpen }) {
     .filter(a => a.data && zilePanaLa(a.data) >= -1)
     .sort((a, b) => new Date(a.data) - new Date(b.data))
     .slice(0, 6);
+
+  const termen = cautare.trim().toLowerCase();
+  const proiecteFiltrate = termen
+    ? proiecte.filter(p => {
+        const inNume = (p.nume || "").toLowerCase().includes(termen);
+        const inClient = (p.client || "").toLowerCase().includes(termen);
+        const inEchipa = (p.echipa || []).some(m => m.toLowerCase().includes(termen));
+        return inNume || inClient || inEchipa;
+      })
+    : proiecte;
 
   return (
     <div className="dashboard">
@@ -378,9 +390,31 @@ function Dashboard({ proiecte, onOpen }) {
         </div>
       </div>
 
-      <h3 className="sectiune-titlu" style={{ marginTop: 28 }}>Toate proiectele</h3>
+      <div className="proiecte-head-row">
+        <h3 className="sectiune-titlu" style={{ margin: 0 }}>Toate proiectele</h3>
+        <div className="search-box">
+          <Search size={15} className="search-icon" />
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Caută după proiect, client sau persoană..."
+            value={cautare}
+            onChange={e => setCautare(e.target.value)}
+          />
+          {cautare && (
+            <button className="search-clear" onClick={() => setCautare("")} aria-label="Șterge căutarea">
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+      {termen && (
+        <p className="text-muted-sm" style={{ margin: "0 0 10px" }}>
+          {proiecteFiltrate.length} {proiecteFiltrate.length === 1 ? "rezultat" : "rezultate"} pentru „{cautare}"
+        </p>
+      )}
       <div className="proiecte-grid">
-        {proiecte.map(p => {
+        {proiecteFiltrate.map(p => {
           const pct = progresPct(p);
           const culoare = statusCuloare(pct);
           const u = deadlineUrgenta(p.deadline);
@@ -403,6 +437,9 @@ function Dashboard({ proiecte, onOpen }) {
             </button>
           );
         })}
+        {termen && proiecteFiltrate.length === 0 && (
+          <p className="text-muted">Niciun proiect nu corespunde căutării „{cautare}".</p>
+        )}
       </div>
     </div>
   );
@@ -885,6 +922,22 @@ const CSS = `
 .text-muted-sm { color: var(--text-slab); font-size: 11.5px; }
 
 .proiecte-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }
+
+.proiecte-head-row { display:flex; align-items:center; justify-content:space-between; gap: 16px; margin-top: 28px; margin-bottom: 4px; flex-wrap: wrap; }
+.search-box { position: relative; display:flex; align-items:center; min-width: 260px; }
+.search-icon { position: absolute; left: 10px; color: var(--text-slab); pointer-events:none; }
+.search-input {
+  width: 100%; font-family: var(--sans); font-size: 13px;
+  border: 1px solid var(--linie); border-radius: 8px;
+  padding: 8px 32px 8px 32px; background: var(--hartie-card); color: var(--tinta);
+}
+.search-input:focus { outline: none; border-color: var(--verde); }
+.search-clear {
+  position: absolute; right: 6px; display:flex; align-items:center; justify-content:center;
+  background:none; border:none; color: var(--text-slab); cursor:pointer; padding: 4px; border-radius: 5px;
+}
+.search-clear:hover { background: var(--linie); color: var(--rosu); }
+
 .proiect-card {
   background: var(--hartie-card); border: 1px solid var(--linie); border-radius: 12px;
   padding: 16px; text-align:left; cursor: pointer; display:flex; flex-direction:column; gap: 10px;
